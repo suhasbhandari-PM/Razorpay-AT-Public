@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Razorpay AT Dashboard — Demo</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4/dist/chart.umd.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f5f5f5; color: #333; line-height: 1.5; }
+
+    .demo-banner {
+      background: #fef3c7; color: #92400e; text-align: center;
+      padding: 0.5rem 1rem; font-size: 0.85rem; font-weight: 500;
+      border-bottom: 1px solid #fcd34d;
+    }
+
+    header { background: #1a1a2e; color: white; padding: 1rem 2rem; display: flex; align-items: center; gap: 2rem; }
+    .header-left h1 { font-size: 1.25rem; font-weight: 600; }
+    .tabs { display: flex; gap: 0.5rem; }
+    .tab { padding: 0.5rem 1rem; border-radius: 4px; text-decoration: none; color: #aaa; font-size: 0.9rem; cursor: pointer; border: none; background: transparent; }
+    .tab:hover { color: white; background: rgba(255,255,255,0.1); }
+    .tab.active { color: white; background: #3b82f6; }
+    .header-right { margin-left: auto; display: flex; align-items: center; gap: 1rem; }
+
+    main { max-width: 1200px; margin: 0 auto; padding: 2rem; }
+
+    .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+    .page-header h2 { font-size: 1.5rem; font-weight: 600; }
+    .controls { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+    .controls select, .controls input[type="date"] { padding: 0.5rem 1rem; border-radius: 4px; font-size: 0.9rem; border: 1px solid #ddd; background: white; }
+    .date-range { display: flex; align-items: center; gap: 0.5rem; }
+    .date-range span { color: #666; }
+    .apply-btn { padding: 0.5rem 1rem; border-radius: 4px; font-size: 0.9rem; background: #10b981; color: white; border: none; cursor: pointer; }
+    .apply-btn:hover { background: #059669; }
+
+    .plan-filter { position: relative; }
+    .plan-trigger { padding: 0.5rem 0.9rem; border-radius: 4px; border: 1px solid #ddd; background: white; font-size: 0.9rem; cursor: pointer; }
+    .plan-menu { position: absolute; top: calc(100% + 6px); right: 0; background: white; border: 1px solid #e5e7eb; border-radius: 8px; min-width: 260px; padding: 0.75rem; box-shadow: 0 10px 25px rgba(0,0,0,0.12); display: none; z-index: 20; }
+    .plan-menu.open { display: block; }
+    .plan-options { display: flex; flex-direction: column; gap: 0.6rem; max-height: 220px; overflow-y: auto; margin-bottom: 0.75rem; }
+    .plan-option { display: grid; grid-template-columns: 20px 1fr auto; gap: 0.5rem; align-items: center; font-size: 0.9rem; }
+    .plan-actions { display: flex; justify-content: space-between; align-items: center; }
+    .link-btn { background: transparent; border: none; color: #6b7280; cursor: pointer; font-size: 0.85rem; }
+
+    .pill { padding: 0.35rem 0.75rem; border-radius: 999px; background: #e5e7eb; color: #374151; font-size: 0.85rem; }
+    .pill-muted { background: #f3f4f6; color: #6b7280; }
+
+    .summary-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+    .card { background: white; border-radius: 8px; padding: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    .card h3 { font-size: 0.85rem; color: #666; font-weight: 500; margin-bottom: 0.5rem; }
+    .card .value { font-size: 1.75rem; font-weight: 600; display: block; }
+    .card .count, .card .sub { font-size: 0.85rem; color: #888; margin-top: 0.25rem; display: block; }
+
+    .chart-container { background: white; border-radius: 8px; padding: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 2rem; height: 350px; }
+    .chart-container h3 { font-size: 1rem; margin-bottom: 1rem; }
+    .chart-container canvas { max-height: 280px; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+    .panel { background: white; border-radius: 8px; padding: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    .panel h3 { font-size: 1rem; margin-bottom: 1rem; }
+
+    .status-list { display: flex; flex-direction: column; gap: 0.75rem; }
+    .status-item { display: flex; justify-content: space-between; align-items: center; }
+
+    .badge { display: inline-block; padding: 0.2rem 0.6rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; }
+    .badge.active { background: #dcfce7; color: #166534; }
+    .badge.created { background: #e0f2fe; color: #0369a1; }
+    .badge.halted { background: #fef9c3; color: #854d0e; }
+    .badge.cancelled { background: #fee2e2; color: #991b1b; }
+
+    .muted { color: #6b7280; font-size: 0.85rem; }
+
+    .table-container { background: white; border-radius: 8px; padding: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 2rem; }
+    .table-container h3 { font-size: 1rem; margin-bottom: 1rem; }
+
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 0.75rem; border-bottom: 1px solid #eee; }
+    th { font-weight: 500; color: #666; font-size: 0.85rem; }
+    td { font-size: 0.9rem; }
+    td code { background: #f0f0f0; padding: 0.15rem 0.4rem; border-radius: 3px; font-size: 0.8rem; }
+    td.empty { text-align: center; color: #888; padding: 2rem; }
+    .mini-table th, .mini-table td { padding: 0.5rem 0.75rem; font-size: 0.85rem; }
+
+    th.sortable { cursor: pointer; user-select: none; position: relative; padding-right: 1.5rem; }
+    th.sortable:hover { background: #f5f5f5; }
+    th.sortable .sort-icon { position: absolute; right: 0.5rem; top: 50%; transform: translateY(-50%); font-size: 0.7rem; color: #999; }
+    th.sortable .sort-icon::after { content: "⇅"; }
+    th.sortable.asc .sort-icon::after { content: "▲"; color: #3b82f6; }
+    th.sortable.desc .sort-icon::after { content: "▼"; color: #3b82f6; }
+
+    .table-filters { display: flex; gap: 2rem; margin-bottom: 1.25rem; flex-wrap: wrap; }
+    .filter-group { display: flex; flex-direction: column; gap: 0.5rem; }
+    .filter-group label { font-size: 0.8rem; color: #666; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
+    .filter-chips { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+    .chip { padding: 0.35rem 0.75rem; border-radius: 999px; border: 1px solid #ddd; background: white; font-size: 0.85rem; cursor: pointer; transition: all 0.15s ease; }
+    .chip:hover { border-color: #3b82f6; color: #3b82f6; }
+    .chip.active { background: #3b82f6; color: white; border-color: #3b82f6; }
+
+    /* ── Reconcile tab ── */
+    .rec-kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1rem; margin-bottom: 2rem; }
+    .rec-kpi { background: white; border-radius: 8px; padding: 1.2rem; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    .rec-kpi .label { font-size: 0.78rem; color: #666; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.4rem; }
+    .rec-kpi .value { font-size: 2rem; font-weight: 700; }
+    .rec-kpi.matched .value { color: #166534; }
+    .rec-kpi.mismatch .value { color: #854d0e; }
+    .rec-kpi.rp_only  .value { color: #1d4ed8; }
+    .rec-kpi.at_only  .value { color: #991b1b; }
+
+    .rbadge { display: inline-block; padding: 0.15rem 0.55rem; border-radius: 999px; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; }
+    .rbadge.matched  { background: #dcfce7; color: #166534; }
+    .rbadge.mismatch { background: #fef9c3; color: #854d0e; }
+    .rbadge.rp_only  { background: #dbeafe; color: #1d4ed8; }
+    .rbadge.at_only  { background: #fee2e2; color: #991b1b; }
+    .rbadge.ok  { background: #dcfce7; color: #166534; }
+    .rbadge.no  { background: #fee2e2; color: #991b1b; }
+
+    .live-note { background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 8px; padding: 1rem 1.25rem; margin-bottom: 2rem; font-size: 0.85rem; color: #0369a1; }
+    .live-note strong { display: block; margin-bottom: 0.3rem; }
+
+    .rec-controls { display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: flex-end; margin-bottom: 1.25rem; }
+    .rec-controls .field { display: flex; flex-direction: column; gap: 0.3rem; }
+    .rec-controls label { font-size: 0.78rem; color: #666; font-weight: 500; }
+    .rec-controls select, .rec-controls input { padding: 0.45rem 0.75rem; border: 1px solid #ddd; border-radius: 6px; font-size: 0.9rem; background: white; }
+    .rec-controls button { padding: 0.5rem 1rem; background: #3b82f6; color: white; border: none; border-radius: 6px; font-size: 0.9rem; cursor: pointer; }
+    .rec-controls button:hover { background: #2563eb; }
+
+    .rec-table-wrap { overflow-x: auto; max-height: 480px; overflow-y: auto; border: 1px solid #e5e7eb; border-radius: 8px; }
+    .rec-table { border-collapse: collapse; font-size: 0.82rem; white-space: nowrap; min-width: 1400px; }
+    .rec-table th { position: sticky; top: 0; background: #f8fafc; font-weight: 500; color: #555; padding: 0.6rem 0.75rem; border-bottom: 1px solid #e5e7eb; text-align: left; }
+    .rec-table td { padding: 0.55rem 0.75rem; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+    .rec-table tr:hover td { background: #f8fafc; }
+    .bool-yes { color: #166534; font-weight: 600; }
+    .bool-no  { color: #991b1b; }
+
+    .group-table { border-collapse: collapse; width: 100%; font-size: 0.85rem; }
+    .group-table th { text-align: left; padding: 0.6rem 0.75rem; background: #f8fafc; border-bottom: 1px solid #e5e7eb; font-weight: 500; color: #555; }
+    .group-table td { padding: 0.6rem 0.75rem; border-bottom: 1px solid #f1f5f9; }
+    .group-table tr:hover td { background: #f8fafc; }
+  </style>
+</head>
+<body>
+
+<div class="demo-banner">
+  Demo Mode — static data, no live API. All subscription and payment records are illustrative.
+</div>
+
+<header>
+  <div class="header-left"><h1>Razorpay AT Dashboard</h1></div>
+  <nav class="tabs">
+    <button class="tab active" id="tab-subscriptions" onclick="showTab('subscriptions')">Subscriptions</button>
+    <button class="tab" id="tab-revenue" onclick="showTab('revenue')">Revenue</button>
+    <button class="tab" id="tab-reconcile" onclick="showTab('reconcile')">Reconcile</button>
+  </nav>
+  <div class="header-right">
+    <span class="pill pill-muted">DH Publication</span>
+  </div>
+</header>
+
+<main>
+
+<!-- ===== SUBSCRIPTIONS TAB ===== -->
+<div id="page-subscriptions">
+  <div class="page-header">
+    <h2>Subscriptions</h2>
+    <div class="controls">
+      <select id="days-select" onchange="changeDays(this.value)">
+        <option value="7">Last 7 days</option>
+        <option value="14">Last 14 days</option>
+        <option value="30" selected>Last 30 days</option>
+        <option value="90">Last 90 days</option>
+        <option value="custom">Custom</option>
+      </select>
+      <div class="date-range" id="date-range" style="display:none">
+        <input type="date" id="start-date">
+        <span>to</span>
+        <input type="date" id="end-date">
+        <button onclick="applyCustomDates()" class="apply-btn">Apply</button>
+      </div>
+      <div class="plan-filter">
+        <button type="button" class="plan-trigger" onclick="togglePlanMenu()">All Plans</button>
+        <div id="plan-menu" class="plan-menu">
+          <div id="plan-options" class="plan-options"></div>
+          <div class="plan-actions">
+            <button type="button" class="apply-btn" onclick="applyPlanSelection()">Apply</button>
+            <button type="button" class="link-btn" onclick="clearPlanSelection()">Clear</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="summary-cards">
+    <div class="card"><h3>Total Subscriptions</h3><span class="value" id="kpi-total">0</span><span class="count" id="kpi-total-note">-</span></div>
+    <div class="card"><h3>Active</h3><span class="value" id="kpi-active">0</span><span class="count" id="kpi-active-note">-</span></div>
+    <div class="card"><h3>Created</h3><span class="value" id="kpi-created">0</span><span class="count" id="kpi-created-note">-</span></div>
+    <div class="card"><h3>Halted / Cancelled</h3><span class="value" id="kpi-halted">0</span><span class="count" id="kpi-halted-note">-</span></div>
+    <div class="card"><h3>Upcoming Charges</h3><span class="value" id="kpi-upcoming">0</span><span class="count" id="kpi-upcoming-note">next 30 days</span></div>
+    <div class="card"><h3>Avg Quantity</h3><span class="value" id="kpi-avg-qty">-</span><span class="count" id="kpi-remaining">Remaining cycles: -</span></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="panel">
+      <h3>Status Breakdown</h3>
+      <div id="status-breakdown" class="status-list"></div>
+    </div>
+    <div class="panel">
+      <h3>Upcoming Charges</h3>
+      <table class="mini-table">
+        <thead><tr><th>Charge At</th><th>Subscription</th><th>Status</th></tr></thead>
+        <tbody id="upcoming-charges">
+          <tr><td colspan="3" class="empty">No upcoming charges</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="table-container">
+    <h3>Subscriptions</h3>
+    <table id="subscriptions-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th class="sortable" data-sort="status" onclick="sortSubscriptions('status')">Status <span class="sort-icon"></span></th>
+          <th class="sortable" data-sort="plan_name" onclick="sortSubscriptions('plan_name')">Plan <span class="sort-icon"></span></th>
+          <th class="sortable" data-sort="quantity" onclick="sortSubscriptions('quantity')">Qty <span class="sort-icon"></span></th>
+          <th class="sortable" data-sort="paid_count" onclick="sortSubscriptions('paid_count')">Paid / Total <span class="sort-icon"></span></th>
+          <th class="sortable" data-sort="current_start" onclick="sortSubscriptions('current_start')">Start Date <span class="sort-icon"></span></th>
+          <th class="sortable" data-sort="current_end" onclick="sortSubscriptions('current_end')">End Date <span class="sort-icon"></span></th>
+          <th class="sortable" data-sort="charge_at" onclick="sortSubscriptions('charge_at')">Next Renewal <span class="sort-icon"></span></th>
+          <th>Customer</th>
+        </tr>
+      </thead>
+      <tbody id="subs-table">
+        <tr><td colspan="9" class="empty">Loading...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ===== REVENUE TAB ===== -->
+<div id="page-revenue" style="display:none">
+  <div class="page-header">
+    <h2>Revenue</h2>
+    <div class="controls">
+      <select id="rev-days-select" onchange="changeRevDays(this.value)">
+        <option value="7">Last 7 days</option>
+        <option value="14">Last 14 days</option>
+        <option value="30" selected>Last 30 days</option>
+        <option value="90">Last 90 days</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="summary-cards">
+    <div class="card"><h3>Gross Collections</h3><span class="value" id="rev-gross">—</span><span class="count" id="rev-payment-count">— payments</span></div>
+    <div class="card"><h3>Net Settlements</h3><span class="value" id="rev-net">—</span><span class="count" id="rev-settlement-count">— settlements</span></div>
+    <div class="card"><h3>Total Fees</h3><span class="value" id="rev-fees">—</span><span class="sub" id="rev-tax">incl. — tax</span></div>
+  </div>
+
+  <div class="chart-container">
+    <h3>Daily Trend</h3>
+    <canvas id="trendChart"></canvas>
+  </div>
+
+  <div class="table-container">
+    <h3>Recent Payments</h3>
+    <div class="table-filters">
+      <div class="filter-group">
+        <label>Amount</label>
+        <div class="filter-chips" id="amount-filters"></div>
+      </div>
+      <div class="filter-group">
+        <label>Method</label>
+        <div class="filter-chips" id="method-filters"></div>
+      </div>
+    </div>
+    <table id="payments-table">
+      <thead>
+        <tr>
+          <th>Payment ID</th>
+          <th class="sortable" data-sort="amount" onclick="sortPayments('amount')">Amount <span class="sort-icon"></span></th>
+          <th class="sortable" data-sort="method" onclick="sortPayments('method')">Method <span class="sort-icon"></span></th>
+          <th class="sortable" data-sort="captured_at" onclick="sortPayments('captured_at')">Captured At <span class="sort-icon"></span></th>
+        </tr>
+      </thead>
+      <tbody id="payments-tbody">
+        <tr><td colspan="4" class="empty">Loading...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ===== RECONCILE TAB ===== -->
+<div id="page-reconcile" style="display:none">
+  <div class="page-header">
+    <h2>AT / RP Reconcile</h2>
+  </div>
+
+  <!-- KPIs -->
+  <div class="rec-kpis">
+    <div class="rec-kpi"><div class="label">Total</div><div class="value" id="rec-kpi-total">0</div></div>
+    <div class="rec-kpi matched"><div class="label">Matched</div><div class="value" id="rec-kpi-matched">0</div></div>
+    <div class="rec-kpi mismatch"><div class="label">Mismatch</div><div class="value" id="rec-kpi-mismatch">0</div></div>
+    <div class="rec-kpi rp_only"><div class="label">RP Only</div><div class="value" id="rec-kpi-rp-only">0</div></div>
+    <div class="rec-kpi at_only"><div class="label">AT Only</div><div class="value" id="rec-kpi-at-only">0</div></div>
+  </div>
+
+  <!-- Live-only note -->
+  <div class="live-note">
+    <strong>How this works in the live app:</strong>
+    (1) Generate console scripts for a date range → paste into the Razorpay and AccessType dashboards to extract payment JSON.
+    (2) Paste the three payloads (RP payments, RP subscriptions, AT payments) into the sync form.
+    (3) The app normalises, upserts to a backing Google Sheet, runs the reconciliation algorithm, and shows matched / mismatch / RP-only / AT-only results below.
+    This demo shows pre-computed results from dummy data.
+  </div>
+
+  <!-- Search controls -->
+  <div class="table-container">
+    <h3 style="margin-bottom:1rem">Search Results</h3>
+    <div class="rec-controls">
+      <div class="field">
+        <label>Field</label>
+        <select id="rec-field">
+          <option value="pay_id">Pay ID</option>
+          <option value="sub_id">Sub ID</option>
+          <option value="email">Email</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Query</label>
+        <input id="rec-query" type="text" placeholder="Search…" style="width:200px">
+      </div>
+      <div class="field">
+        <label>Status</label>
+        <select id="rec-status">
+          <option value="">All</option>
+          <option value="matched">matched</option>
+          <option value="mismatch">mismatch</option>
+          <option value="rp_only">rp_only</option>
+          <option value="at_only">at_only</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Payment Kind</label>
+        <select id="rec-kind">
+          <option value="">All</option>
+          <option value="new">new</option>
+          <option value="renewal">renewal</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>&nbsp;</label>
+        <button onclick="runRecSearch()">Search</button>
+      </div>
+      <div class="field">
+        <label>&nbsp;</label>
+        <button onclick="clearRecSearch()" style="background:#6b7280">Clear</button>
+      </div>
+    </div>
+    <div id="rec-search-status" style="font-size:0.82rem;color:#6b7280;margin-bottom:0.75rem"></div>
+    <div class="rec-table-wrap">
+      <table class="rec-table" id="rec-table">
+        <thead>
+          <tr>
+            <th>Pay ID</th>
+            <th>Status</th>
+            <th>Match Reason</th>
+            <th>RP Plan</th>
+            <th>AT Plan</th>
+            <th>Plan ✓</th>
+            <th>RP Amount</th>
+            <th>AT Amount</th>
+            <th>Amt ✓</th>
+            <th>RP Email</th>
+            <th>AT Email</th>
+            <th>Email ✓</th>
+            <th>RP Sub ID</th>
+            <th>AT Sub ID</th>
+            <th>Sub ✓</th>
+            <th>RP Pay Date</th>
+            <th>AT Pay Date</th>
+            <th>AT Kind</th>
+            <th>AT Renewal #</th>
+            <th>RP Status</th>
+            <th>RP Sub Status</th>
+          </tr>
+        </thead>
+        <tbody id="rec-tbody">
+          <tr><td colspan="21" class="empty">Loading…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Group Summary -->
+  <div class="table-container" style="margin-top:1.5rem">
+    <h3 style="margin-bottom:1rem">Group Summary</h3>
+    <div class="rec-controls" style="margin-bottom:1rem">
+      <div class="field">
+        <label>Group By</label>
+        <select id="rec-group-by">
+          <option value="plan">Plan</option>
+          <option value="price">Price</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Status Filter</label>
+        <select id="rec-group-status">
+          <option value="">All</option>
+          <option value="matched">matched</option>
+          <option value="mismatch">mismatch</option>
+          <option value="rp_only">rp_only</option>
+          <option value="at_only">at_only</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>&nbsp;</label>
+        <button onclick="runRecGroup()">Refresh</button>
+      </div>
+    </div>
+    <table class="group-table">
+      <thead>
+        <tr><th>Group</th><th>Total</th><th>Matched</th><th>Mismatch</th><th>RP Only</th><th>AT Only</th></tr>
+      </thead>
+      <tbody id="rec-group-tbody">
+        <tr><td colspan="6" class="empty">Loading…</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+</main>
+
+<script>
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+const NOW = Math.floor(Date.now() / 1000);
+function dAgo(n) { return NOW - n * 86400; }
+function dFwd(n) { return NOW + n * 86400; }
+
+function fmt(ts) {
+  if (!ts) return "-";
+  return new Date(ts * 1000).toLocaleString("en-IN", {
+    timeZone: "Asia/Kolkata", year: "numeric", month: "short",
+    day: "2-digit", hour: "2-digit", minute: "2-digit",
+  });
+}
+
+function fmtInr(paise) {
+  return "₹" + (paise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 });
+}
+
+// ─── Dummy Plans ─────────────────────────────────────────────────────────────
+const PLANS = [
+  { id: "plan_dig_mo_v2",  name: "Digital Monthly",    amount: 9900,  currency: "INR" },
+  { id: "plan_dig_yr_v2",  name: "Digital Annual",     amount: 99900, currency: "INR" },
+  { id: "plan_prt_mo_v1",  name: "Print + Digital",    amount: 24900, currency: "INR" },
+];
+
+// ─── Dummy Subscriptions ─────────────────────────────────────────────────────
+// Fields match the live API structure used by the original dashboard
+const RAW_SUBS = [
+  // Active — Digital Monthly
+  { id:"sub_P8mNqrLxV2Ak",  status:"active",    plan_id:"plan_dig_mo_v2", quantity:1, total_count:12, paid_count:8,  remaining_count:4, created_at:dAgo(85), current_start:dAgo(7),  current_end:dFwd(23), charge_at:dFwd(23), customer_id:"cust_P3aKxL7mVw",  customer_email:"user001@example.com" },
+  { id:"sub_Q2kLpRtY5Bx",   status:"active",    plan_id:"plan_dig_mo_v2", quantity:1, total_count:12, paid_count:6,  remaining_count:6, created_at:dAgo(75), current_start:dAgo(5),  current_end:dFwd(25), charge_at:dFwd(25), customer_id:"cust_Q1bNyM8kZt",  customer_email:"user002@example.com" },
+  { id:"sub_R7nMsWuZ4Cy",   status:"active",    plan_id:"plan_dig_mo_v2", quantity:2, total_count:12, paid_count:4,  remaining_count:8, created_at:dAgo(65), current_start:dAgo(3),  current_end:dFwd(27), charge_at:dFwd(27), customer_id:"cust_R4cPzN9lAu",  customer_email:"user003@example.com" },
+  { id:"sub_S5pNtXvA6Dz",   status:"active",    plan_id:"plan_dig_mo_v2", quantity:1, total_count:12, paid_count:3,  remaining_count:9, created_at:dAgo(55), current_start:dAgo(1),  current_end:dFwd(29), charge_at:dFwd(29), customer_id:"cust_S2dQaO0mBv",  customer_email:"user004@example.com" },
+  { id:"sub_T3rOuYwB7Ea",   status:"active",    plan_id:"plan_dig_mo_v2", quantity:1, total_count:6,  paid_count:2,  remaining_count:4, created_at:dAgo(45), current_start:dAgo(15), current_end:dFwd(15), charge_at:dFwd(15), customer_id:"cust_T5eRbP1nCw",  customer_email:"user005@example.com" },
+  { id:"sub_U6sQvZxC8Fb",   status:"active",    plan_id:"plan_dig_mo_v2", quantity:1, total_count:6,  paid_count:1,  remaining_count:5, created_at:dAgo(35), current_start:dAgo(5),  current_end:dFwd(25), charge_at:dFwd(25), customer_id:"cust_U6fScQ2oDx",  customer_email:"user006@example.com" },
+  { id:"sub_V9tRwAyD9Gc",   status:"active",    plan_id:"plan_dig_mo_v2", quantity:1, total_count:12, paid_count:11, remaining_count:1, created_at:dAgo(25), current_start:dAgo(2),  current_end:dFwd(28), charge_at:dFwd(28), customer_id:"cust_V7gTdR3pEy",  customer_email:"user007@example.com" },
+  { id:"sub_W2uSxBzE0Hd",   status:"active",    plan_id:"plan_dig_mo_v2", quantity:1, total_count:12, paid_count:5,  remaining_count:7, created_at:dAgo(15), current_start:dAgo(15), current_end:dFwd(15), charge_at:dFwd(15), customer_id:"cust_W8hUeS4qFz",  customer_email:"user008@example.com" },
+
+  // Active — Digital Annual
+  { id:"sub_X4vTyCaF1Ie",   status:"active",    plan_id:"plan_dig_yr_v2", quantity:1, total_count:3,  paid_count:2,  remaining_count:1, created_at:dAgo(80), current_start:dAgo(30), current_end:dFwd(335), charge_at:dFwd(335), customer_id:"cust_X9iVfT5rGa", customer_email:"user009@example.com" },
+  { id:"sub_Y7wUzDbG2Jf",   status:"active",    plan_id:"plan_dig_yr_v2", quantity:1, total_count:3,  paid_count:1,  remaining_count:2, created_at:dAgo(70), current_start:dAgo(70), current_end:dFwd(295), charge_at:dFwd(295), customer_id:"cust_Y0jWgU6sHb", customer_email:"user010@example.com" },
+  { id:"sub_Z1xVaEcH3Kg",   status:"active",    plan_id:"plan_dig_yr_v2", quantity:2, total_count:3,  paid_count:2,  remaining_count:1, created_at:dAgo(60), current_start:dAgo(5),  current_end:dFwd(360), charge_at:dFwd(360), customer_id:"cust_Z1kXhV7tIc", customer_email:"user011@example.com" },
+
+  // Active — Print + Digital
+  { id:"sub_A3yWbFdI4Lh",   status:"active",    plan_id:"plan_prt_mo_v1", quantity:1, total_count:12, paid_count:9,  remaining_count:3, created_at:dAgo(78), current_start:dAgo(8),  current_end:dFwd(22), charge_at:dFwd(22), customer_id:"cust_A2lYiW8uJd",  customer_email:"user012@example.com" },
+  { id:"sub_B6zXcGeJ5Mi",   status:"active",    plan_id:"plan_prt_mo_v1", quantity:1, total_count:12, paid_count:7,  remaining_count:5, created_at:dAgo(68), current_start:dAgo(6),  current_end:dFwd(24), charge_at:dFwd(24), customer_id:"cust_B3mZjX9vKe",  customer_email:"user013@example.com" },
+  { id:"sub_C9aYdHfK6Nj",   status:"active",    plan_id:"plan_prt_mo_v1", quantity:1, total_count:6,  paid_count:3,  remaining_count:3, created_at:dAgo(58), current_start:dAgo(18), current_end:dFwd(12), charge_at:dFwd(12), customer_id:"cust_C4naKY0wLf",  customer_email:"user014@example.com" },
+  { id:"sub_D2bZeIgL7Ok",   status:"active",    plan_id:"plan_prt_mo_v1", quantity:2, total_count:12, paid_count:2,  remaining_count:10, created_at:dAgo(48), current_start:dAgo(18), current_end:dFwd(12), charge_at:dFwd(12), customer_id:"cust_D5obLZ1xMg",  customer_email:"user015@example.com" },
+  { id:"sub_E5cAfjhM8Pl",   status:"active",    plan_id:"plan_prt_mo_v1", quantity:1, total_count:12, paid_count:4,  remaining_count:8, created_at:dAgo(38), current_start:dAgo(8),  current_end:dFwd(22), charge_at:dFwd(22), customer_id:"cust_E6pcMA2yNh",  customer_email:"user016@example.com" },
+  { id:"sub_F8dBgkiN9Qm",   status:"active",    plan_id:"plan_prt_mo_v1", quantity:1, total_count:6,  paid_count:1,  remaining_count:5, created_at:dAgo(28), current_start:dAgo(28), current_end:dFwd(2),  charge_at:dFwd(2),  customer_id:"cust_F7qdNB3zOi",  customer_email:"user017@example.com" },
+  { id:"sub_G1eChljO0Rn",   status:"active",    plan_id:"plan_prt_mo_v1", quantity:1, total_count:12, paid_count:6,  remaining_count:6, created_at:dAgo(18), current_start:dAgo(18), current_end:dFwd(12), charge_at:dFwd(12), customer_id:"cust_G8reOC4aPj",  customer_email:"user018@example.com" },
+  { id:"sub_H4fDimkP1So",   status:"active",    plan_id:"plan_dig_mo_v2", quantity:1, total_count:12, paid_count:2,  remaining_count:10, created_at:dAgo(8),  current_start:dAgo(8),  current_end:dFwd(22), charge_at:dFwd(22), customer_id:"cust_H9sfPD5bQk",  customer_email:"user019@example.com" },
+  { id:"sub_I7gEjnlQ2Tp",   status:"active",    plan_id:"plan_dig_yr_v2", quantity:1, total_count:2,  paid_count:1,  remaining_count:1, created_at:dAgo(3),  current_start:dAgo(3),  current_end:dFwd(362), charge_at:dFwd(362), customer_id:"cust_I0tgQE6cRl", customer_email:"user020@example.com" },
+
+  // Created (pending first payment)
+  { id:"sub_J0hFkomR3Uq",   status:"created",   plan_id:"plan_dig_mo_v2", quantity:1, total_count:12, paid_count:0,  remaining_count:12, created_at:dAgo(6),  current_start:null,    current_end:null,     charge_at:dFwd(4),  customer_id:"cust_J1uhRF7dSm",  customer_email:"user021@example.com" },
+  { id:"sub_K3iGlpnS4Vr",   status:"created",   plan_id:"plan_prt_mo_v1", quantity:1, total_count:6,  paid_count:0,  remaining_count:6,  created_at:dAgo(4),  current_start:null,    current_end:null,     charge_at:dFwd(6),  customer_id:"cust_K2viSG8eTn",  customer_email:"user022@example.com" },
+  { id:"sub_L6jHmqoT5Ws",   status:"created",   plan_id:"plan_dig_yr_v2", quantity:1, total_count:3,  paid_count:0,  remaining_count:3,  created_at:dAgo(2),  current_start:null,    current_end:null,     charge_at:dFwd(8),  customer_id:"cust_L3wjTH9fUo",  customer_email:"user023@example.com" },
+  { id:"sub_M9kInroU6Xt",   status:"created",   plan_id:"plan_dig_mo_v2", quantity:2, total_count:12, paid_count:0,  remaining_count:12, created_at:dAgo(1),  current_start:null,    current_end:null,     charge_at:dFwd(9),  customer_id:"cust_M4xkUI0gVp",  customer_email:"user024@example.com" },
+  { id:"sub_N2lJospV7Yu",   status:"created",   plan_id:"plan_prt_mo_v1", quantity:1, total_count:12, paid_count:0,  remaining_count:12, created_at:dAgo(1),  current_start:null,    current_end:null,     charge_at:dFwd(10), customer_id:"cust_N5ylVJ1hWq",  customer_email:"user025@example.com" },
+
+  // Halted
+  { id:"sub_O5mKptqW8Zv",   status:"halted",    plan_id:"plan_dig_mo_v2", quantity:1, total_count:12, paid_count:3,  remaining_count:9,  created_at:dAgo(88), current_start:dAgo(28), current_end:dAgo(28), charge_at:null,     customer_id:"cust_O6zmWK2iXr",  customer_email:"user026@example.com" },
+  { id:"sub_P8nLquqX9Aw",   status:"halted",    plan_id:"plan_prt_mo_v1", quantity:1, total_count:6,  paid_count:2,  remaining_count:4,  created_at:dAgo(72), current_start:dAgo(42), current_end:dAgo(12), charge_at:null,     customer_id:"cust_P7anXL3jYs",  customer_email:"user027@example.com" },
+  { id:"sub_Q1oMrvrY0Bx",   status:"halted",    plan_id:"plan_dig_yr_v2", quantity:1, total_count:3,  paid_count:1,  remaining_count:2,  created_at:dAgo(66), current_start:dAgo(36), current_end:dFwd(329), charge_at:null,    customer_id:"cust_Q8boYM4kZt",  customer_email:"user028@example.com" },
+  { id:"sub_R4pNswsZ1Cy",   status:"halted",    plan_id:"plan_dig_mo_v2", quantity:1, total_count:12, paid_count:5,  remaining_count:7,  created_at:dAgo(52), current_start:dAgo(22), current_end:dAgo(22), charge_at:null,     customer_id:"cust_R9cpZN5lAu",  customer_email:"user029@example.com" },
+
+  // Cancelled
+  { id:"sub_S7qOtxtA2Dz",   status:"cancelled", plan_id:"plan_dig_mo_v2", quantity:1, total_count:12, paid_count:2,  remaining_count:0,  created_at:dAgo(90), current_start:dAgo(60), current_end:dAgo(60), charge_at:null,     customer_id:"cust_S0dqAO6mBv",  customer_email:"user030@example.com" },
+  { id:"sub_T0rPuyuB3Ea",   status:"cancelled", plan_id:"plan_prt_mo_v1", quantity:1, total_count:6,  paid_count:6,  remaining_count:0,  created_at:dAgo(87), current_start:dAgo(57), current_end:dAgo(27), charge_at:null,     customer_id:"cust_T1erBP7nCw",  customer_email:"user031@example.com" },
+  { id:"sub_U3sPvzvC4Fb",   status:"cancelled", plan_id:"plan_dig_mo_v2", quantity:1, total_count:12, paid_count:1,  remaining_count:0,  created_at:dAgo(83), current_start:dAgo(53), current_end:dAgo(53), charge_at:null,     customer_id:"cust_U2fsCQ8oDx",  customer_email:"user032@example.com" },
+  { id:"sub_V6tQwAwD5Gc",   status:"cancelled", plan_id:"plan_dig_yr_v2", quantity:1, total_count:3,  paid_count:3,  remaining_count:0,  created_at:dAgo(79), current_start:dAgo(49), current_end:dAgo(49), charge_at:null,     customer_id:"cust_V3gtDR9pEy",  customer_email:"user033@example.com" },
+  { id:"sub_W9uRxBxE6Hd",   status:"cancelled", plan_id:"plan_prt_mo_v1", quantity:1, total_count:6,  paid_count:4,  remaining_count:0,  created_at:dAgo(74), current_start:dAgo(44), current_end:dAgo(14), charge_at:null,     customer_id:"cust_W4huES0qFz",  customer_email:"user034@example.com" },
+  { id:"sub_X2vSyCyF7Ie",   status:"cancelled", plan_id:"plan_dig_mo_v2", quantity:1, total_count:12, paid_count:7,  remaining_count:0,  created_at:dAgo(69), current_start:dAgo(39), current_end:dAgo(9),  charge_at:null,     customer_id:"cust_X5ivFT1rGa",  customer_email:"user035@example.com" },
+  { id:"sub_Y5wTzDzG8Jf",   status:"cancelled", plan_id:"plan_prt_mo_v1", quantity:2, total_count:6,  paid_count:2,  remaining_count:0,  created_at:dAgo(62), current_start:dAgo(32), current_end:dAgo(2),  charge_at:null,     customer_id:"cust_Y6jwGU2sHb",  customer_email:"user036@example.com" },
+];
+
+// Enrich with plan data
+const PLAN_MAP = Object.fromEntries(PLANS.map(p => [p.id, p]));
+const SUBSCRIPTIONS = RAW_SUBS.map(s => {
+  const plan = PLAN_MAP[s.plan_id] || {};
+  return { ...s, plan_name: plan.name, plan_amount: plan.amount, plan_currency: plan.currency };
+});
+
+// ─── Dummy Payments (30 days of data) ────────────────────────────────────────
+const PAYMENT_METHODS = ["upi", "card", "netbanking", "wallet"];
+const PLAN_AMOUNTS = [9900, 24900, 99900];
+
+function makePayments() {
+  const payments = [];
+  let pid = 1;
+  for (let d = 29; d >= 0; d--) {
+    const dayEpoch = dAgo(d);
+    const count = 2 + Math.floor(Math.random() * 5);
+    for (let i = 0; i < count; i++) {
+      const amount = PLAN_AMOUNTS[Math.floor(Math.random() * PLAN_AMOUNTS.length)];
+      const method = PAYMENT_METHODS[Math.floor(Math.random() * PAYMENT_METHODS.length)];
+      const ts = dayEpoch + Math.floor(Math.random() * 86400);
+      payments.push({ id: `pay_P${String(pid++).padStart(8,"0")}`, amount, method, captured_at: ts });
+    }
+  }
+  return payments;
+}
+// Use a seeded-like approach: generate once, keep stable
+const ALL_PAYMENTS = makePayments();
+
+// ─── Tab switching ────────────────────────────────────────────────────────────
+let revChartInstance = null;
+
+function showTab(name) {
+  document.getElementById("page-subscriptions").style.display = name === "subscriptions" ? "" : "none";
+  document.getElementById("page-revenue").style.display = name === "revenue" ? "" : "none";
+  document.getElementById("page-reconcile").style.display = name === "reconcile" ? "" : "none";
+  document.getElementById("tab-subscriptions").classList.toggle("active", name === "subscriptions");
+  document.getElementById("tab-revenue").classList.toggle("active", name === "revenue");
+  document.getElementById("tab-reconcile").classList.toggle("active", name === "reconcile");
+  if (name === "revenue") renderRevenue();
+}
+
+// ─── Subscription logic ───────────────────────────────────────────────────────
+let currentSubsSort = { column: null, direction: "asc" };
+
+function getSubsDateRange() {
+  const params = new URLSearchParams(window.location.search);
+  const start = params.get("start");
+  const end = params.get("end");
+  if (start && end) {
+    const toEpoch = (s, eod) => Math.floor(new Date(s + (eod ? "T23:59:59+05:30" : "T00:00:00+05:30")).getTime() / 1000);
+    return { startEpoch: toEpoch(start, false), endEpoch: toEpoch(end, true) };
+  }
+  const days = parseInt(params.get("days") || "30", 10);
+  return { startEpoch: NOW - days * 86400, endEpoch: NOW };
+}
+
+function getSelectedPlans() {
+  return Array.from(document.querySelectorAll(".plan-option input:checked")).map(i => i.value);
+}
+
+function applyFilters() {
+  const { startEpoch, endEpoch } = getSubsDateRange();
+  const selectedPlans = getSelectedPlans();
+  let filtered = SUBSCRIPTIONS.filter(s => {
+    const inDate = (!startEpoch || s.created_at >= startEpoch) && (!endEpoch || s.created_at <= endEpoch);
+    const inPlan = selectedPlans.length === 0 || selectedPlans.includes(s.plan_id);
+    return inDate && inPlan;
+  });
+
+  if (currentSubsSort.column) {
+    filtered = [...filtered].sort((a, b) => {
+      const col = currentSubsSort.column;
+      let va = a[col], vb = b[col];
+      if (typeof va === "string") va = va.toLowerCase();
+      if (typeof vb === "string") vb = vb.toLowerCase();
+      va = va ?? 0; vb = vb ?? 0;
+      if (va < vb) return currentSubsSort.direction === "asc" ? -1 : 1;
+      if (va > vb) return currentSubsSort.direction === "asc" ? 1 : -1;
+      return 0;
+    });
+  }
+
+  renderKpis(filtered);
+  renderStatusBreakdown(filtered);
+  renderUpcomingCharges(filtered);
+  renderSubsTable(filtered);
+}
+
+function sortSubscriptions(col) {
+  if (currentSubsSort.column === col) {
+    currentSubsSort.direction = currentSubsSort.direction === "asc" ? "desc" : "asc";
+  } else {
+    currentSubsSort.column = col;
+    currentSubsSort.direction = "asc";
+  }
+  document.querySelectorAll("#subscriptions-table th.sortable").forEach(th => {
+    th.classList.remove("asc", "desc");
+    if (th.dataset.sort === col) th.classList.add(currentSubsSort.direction);
+  });
+  applyFilters();
+}
+
+function renderKpis(data) {
+  const total = data.length;
+  const counts = {};
+  data.forEach(s => counts[s.status] = (counts[s.status] || 0) + 1);
+  const active = counts.active || 0;
+  const created = counts.created || 0;
+  const halted = (counts.halted || 0) + (counts.cancelled || 0);
+  const totalQty = data.reduce((s, x) => s + (x.quantity || 0), 0);
+  const remaining = data.reduce((s, x) => s + (x.remaining_count || 0), 0);
+  const upcoming = data.filter(s => s.charge_at && s.charge_at >= NOW && s.charge_at <= NOW + 30*86400).length;
+
+  document.getElementById("kpi-total").textContent = total;
+  document.getElementById("kpi-total-note").textContent = `${totalQty} total qty`;
+  document.getElementById("kpi-active").textContent = active;
+  document.getElementById("kpi-active-note").textContent = `${total ? Math.round(active/total*100) : 0}%`;
+  document.getElementById("kpi-created").textContent = created;
+  document.getElementById("kpi-created-note").textContent = `${total ? Math.round(created/total*100) : 0}%`;
+  document.getElementById("kpi-halted").textContent = halted;
+  document.getElementById("kpi-halted-note").textContent = `${total ? Math.round(halted/total*100) : 0}%`;
+  document.getElementById("kpi-upcoming").textContent = upcoming;
+  document.getElementById("kpi-avg-qty").textContent = total ? (totalQty/total).toFixed(1) : "0";
+  document.getElementById("kpi-remaining").textContent = `Remaining cycles: ${remaining}`;
+}
+
+const STATUS_ORDER = ["active","created","halted","cancelled"];
+const STATUS_LABELS = { active:"Active", created:"Created", halted:"Halted", cancelled:"Cancelled" };
+
+function renderStatusBreakdown(data) {
+  const counts = {};
+  data.forEach(s => counts[s.status] = (counts[s.status] || 0) + 1);
+  const total = data.length || 1;
+  const container = document.getElementById("status-breakdown");
+  container.innerHTML = "";
+  STATUS_ORDER.forEach(st => {
+    const count = counts[st] || 0;
+    const pct = Math.round(count/total*100);
+    const row = document.createElement("div");
+    row.className = "status-item";
+    row.innerHTML = `<span class="badge ${st}">${STATUS_LABELS[st]}</span><span class="muted">${count} (${pct}%)</span>`;
+    container.appendChild(row);
+  });
+}
+
+function renderUpcomingCharges(data) {
+  const upcoming = data.filter(s => s.charge_at && s.charge_at >= NOW)
+    .sort((a, b) => a.charge_at - b.charge_at).slice(0, 5);
+  const tbody = document.getElementById("upcoming-charges");
+  if (!upcoming.length) {
+    tbody.innerHTML = '<tr><td colspan="3" class="empty">No upcoming charges</td></tr>';
+    return;
+  }
+  tbody.innerHTML = upcoming.map(s => `
+    <tr>
+      <td>${fmt(s.charge_at)}</td>
+      <td><code>${s.id}</code></td>
+      <td><span class="badge ${s.status}">${s.status}</span></td>
+    </tr>`).join("");
+}
+
+function renderSubsTable(data) {
+  const tbody = document.getElementById("subs-table");
+  if (!data.length) {
+    tbody.innerHTML = '<tr><td colspan="9" class="empty">No subscriptions found</td></tr>';
+    return;
+  }
+  tbody.innerHTML = data.map(s => {
+    const priceStr = s.plan_amount != null ? fmtInr(s.plan_amount) : "-";
+    return `<tr>
+      <td><code>${s.id}</code></td>
+      <td><span class="badge ${s.status}">${s.status}</span></td>
+      <td><div><strong>${s.plan_name || "-"}</strong></div><div class="muted">${priceStr}</div></td>
+      <td>${s.quantity || "-"}</td>
+      <td>${s.paid_count || 0} / ${s.total_count || 0}</td>
+      <td>${fmt(s.current_start)}</td>
+      <td>${fmt(s.current_end)}</td>
+      <td>${fmt(s.charge_at)}</td>
+      <td class="muted">${s.customer_email || "-"}</td>
+    </tr>`;
+  }).join("");
+}
+
+function renderPlanOptions() {
+  const container = document.getElementById("plan-options");
+  const sorted = [...PLANS].sort((a,b) => a.name.localeCompare(b.name));
+  container.innerHTML = sorted.map(p => `
+    <label class="plan-option">
+      <input type="checkbox" value="${p.id}">
+      <span>${p.name}</span>
+      <span class="muted">${fmtInr(p.amount)}</span>
+    </label>`).join("");
+}
+
+function togglePlanMenu() {
+  document.getElementById("plan-menu").classList.toggle("open");
+}
+
+function updatePlanTrigger() {
+  const sel = getSelectedPlans();
+  document.querySelector(".plan-trigger").textContent = sel.length ? `Plans (${sel.length})` : "All Plans";
+}
+
+function applyPlanSelection() {
+  updatePlanTrigger();
+  applyFilters();
+  document.getElementById("plan-menu").classList.remove("open");
+}
+
+function clearPlanSelection() {
+  document.querySelectorAll(".plan-option input").forEach(i => i.checked = false);
+  updatePlanTrigger();
+  applyFilters();
+}
+
+function changeDays(days) {
+  const dr = document.getElementById("date-range");
+  if (days === "custom") { dr.style.display = "flex"; return; }
+  dr.style.display = "none";
+  applyFilters();
+}
+
+function applyCustomDates() {
+  applyFilters();
+}
+
+// ─── Revenue logic ────────────────────────────────────────────────────────────
+let currentPaySort = { column: "captured_at", direction: "desc" };
+let activeAmountFilter = null;
+let activeMethodFilter = null;
+
+function getRevDays() {
+  return parseInt(document.getElementById("rev-days-select").value || "30", 10);
+}
+
+function changeRevDays() {
+  renderRevenue();
+}
+
+function sortPayments(col) {
+  if (currentPaySort.column === col) {
+    currentPaySort.direction = currentPaySort.direction === "asc" ? "desc" : "asc";
+  } else {
+    currentPaySort.column = col;
+    currentPaySort.direction = "asc";
+  }
+  document.querySelectorAll("#payments-table th.sortable").forEach(th => {
+    th.classList.remove("asc","desc");
+    if (th.dataset.sort === col) th.classList.add(currentPaySort.direction);
+  });
+  renderRevenue();
+}
+
+function renderRevenue() {
+  const days = getRevDays();
+  const cutoff = NOW - days * 86400;
+  let payments = ALL_PAYMENTS.filter(p => p.captured_at >= cutoff);
+
+  // Build filter chips from full set in window
+  const allAmountsInView = [...new Set(ALL_PAYMENTS.filter(p => p.captured_at >= NOW - 90*86400).map(p => p.amount))].sort((a,b) => a-b);
+  const allMethods = [...new Set(ALL_PAYMENTS.map(p => p.method))].sort();
+
+  const amountFilters = document.getElementById("amount-filters");
+  amountFilters.innerHTML = `<button class="chip${!activeAmountFilter ? " active" : ""}" onclick="setAmountFilter(null)">All</button>` +
+    allAmountsInView.map(a => `<button class="chip${activeAmountFilter===a ? " active" : ""}" onclick="setAmountFilter(${a})">${fmtInr(a)}</button>`).join("");
+
+  const methodFilters = document.getElementById("method-filters");
+  methodFilters.innerHTML = `<button class="chip${!activeMethodFilter ? " active" : ""}" onclick="setMethodFilter(null)">All</button>` +
+    allMethods.map(m => `<button class="chip${activeMethodFilter===m ? " active" : ""}" onclick="setMethodFilter('${m}')">${m.charAt(0).toUpperCase()+m.slice(1)}</button>`).join("");
+
+  // Apply filters
+  let filtered = payments;
+  if (activeAmountFilter !== null) filtered = filtered.filter(p => p.amount === activeAmountFilter);
+  if (activeMethodFilter !== null) filtered = filtered.filter(p => p.method === activeMethodFilter);
+
+  // Sort
+  filtered = [...filtered].sort((a, b) => {
+    const col = currentPaySort.column;
+    const va = a[col], vb = b[col];
+    if (va < vb) return currentPaySort.direction === "asc" ? -1 : 1;
+    if (va > vb) return currentPaySort.direction === "asc" ? 1 : -1;
+    return 0;
+  });
+
+  // Summary
+  const gross = payments.reduce((s, p) => s + p.amount, 0);
+  const fees = Math.round(gross * 0.02 + gross * 0.0018); // 2% + 18% GST approx
+  const tax = Math.round(fees * 0.18);
+  const net = gross - fees;
+  const settlementCount = Math.floor(payments.length / 3);
+
+  document.getElementById("rev-gross").textContent = fmtInr(gross);
+  document.getElementById("rev-payment-count").textContent = `${payments.length} payments`;
+  document.getElementById("rev-net").textContent = fmtInr(net);
+  document.getElementById("rev-settlement-count").textContent = `${settlementCount} settlements`;
+  document.getElementById("rev-fees").textContent = fmtInr(fees);
+  document.getElementById("rev-tax").textContent = `incl. ${fmtInr(tax)} tax`;
+
+  // Trend chart
+  const dateMap = {};
+  payments.forEach(p => {
+    const d = new Date(p.captured_at * 1000).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+    dateMap[d] = (dateMap[d] || 0) + p.amount;
+  });
+  const sortedDates = Object.keys(dateMap).sort();
+  const formatLabel = (s) => {
+    const dt = new Date(s + "T00:00:00");
+    return ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][dt.getDay()] + ", " +
+           ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][dt.getMonth()] + " " + dt.getDate();
+  };
+
+  if (revChartInstance) revChartInstance.destroy();
+  revChartInstance = new Chart(document.getElementById("trendChart"), {
+    type: "bar",
+    data: {
+      labels: sortedDates.map(formatLabel),
+      datasets: [{
+        label: "Gross (INR)",
+        data: sortedDates.map(d => dateMap[d] / 100),
+        backgroundColor: "#4CAF50",
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        y: {
+          beginAtZero: true,
+          ticks: { callback: v => v.toLocaleString("en-IN") }
+        }
+      },
+      plugins: {
+        tooltip: { callbacks: { label: ctx => ctx.dataset.label + ": ₹" + ctx.raw.toLocaleString("en-IN") } }
+      }
+    }
+  });
+
+  // Payments table
+  const tbody = document.getElementById("payments-tbody");
+  if (!filtered.length) {
+    tbody.innerHTML = '<tr><td colspan="4" class="empty">No payments found</td></tr>';
+    return;
+  }
+  tbody.innerHTML = filtered.slice(0, 100).map(p => `
+    <tr>
+      <td><code>${p.id}</code></td>
+      <td>${fmtInr(p.amount)}</td>
+      <td>${p.method}</td>
+      <td>${fmt(p.captured_at)}</td>
+    </tr>`).join("");
+}
+
+function setAmountFilter(val) {
+  activeAmountFilter = val;
+  renderRevenue();
+}
+
+function setMethodFilter(val) {
+  activeMethodFilter = val;
+  renderRevenue();
+}
+
+// ─── Reconcile Data & Logic ───────────────────────────────────────────────────
+
+function normalizeEmail(v) { return String(v || "").trim().toLowerCase(); }
+function normalizePhone(v) { return String(v || "").replace(/\D/g, "").slice(-10); }
+function upper(v) { return String(v || "").trim().toUpperCase(); }
+function asText(v) { return String(v == null ? "" : v).trim(); }
+function toNum(v) { const n = Number(v); return isFinite(n) ? n : null; }
+function fmtIso(ts) {
+  if (!ts) return "";
+  const ms = typeof ts === "number" ? ts * 1000 : Date.parse(ts);
+  if (!isFinite(ms)) return String(ts);
+  return new Date(ms).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", year: "numeric", month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+}
+
+// Build dummy RP payment records enriched from subscription data
+function buildRpPayments() {
+  return ALL_PAYMENTS.map((p, i) => {
+    const sub = SUBSCRIPTIONS[i % SUBSCRIPTIONS.length];
+    return {
+      key: p.id,
+      pay_id: p.id,
+      sub_id: sub.id,
+      email: sub.customer_email,
+      mobile: "",
+      amount_minor: p.amount,
+      currency: "INR",
+      status: "captured",
+      captured: true,
+      payment_date: new Date(p.captured_at * 1000).toISOString(),
+      plan_name: sub.plan_name,
+      price_minor: sub.plan_amount,
+    };
+  });
+}
+
+// Build dummy AT payment records with intentional match/mismatch/rp_only/at_only spread
+function buildAtPayments() {
+  const rows = [];
+  ALL_PAYMENTS.forEach((p, i) => {
+    const fate = i % 10;
+    if (fate < 2) return; // 20% rp_only — no AT record
+    const sub = SUBSCRIPTIONS[i % SUBSCRIPTIONS.length];
+    const isMatch = fate < 9; // 70% matched, 10% mismatch
+    const atAmount = isMatch ? p.amount : (p.amount === 9900 ? 24900 : 9900);
+    const atPlan = isMatch ? sub.plan_name : (sub.plan_id === "plan_dig_mo_v2" ? "Print + Digital" : "Digital Monthly");
+    const atEmail = isMatch ? sub.customer_email : "other_user@example.com";
+    const atSub = isMatch ? sub.id : "sub_OTHER_" + String(i).padStart(4, "0");
+    const kind = (i % 4 === 0) ? "new" : "renewal";
+    rows.push({
+      key: p.id + "::" + sub.id,
+      pay_id: p.id,
+      sub_id: atSub,
+      subscription_id: "at_sub_" + String(i).padStart(6, "0"),
+      email: atEmail,
+      mobile: "",
+      plan_name: atPlan,
+      payment_kind: kind,
+      renewal_number: kind === "new" ? 0 : (i % 6),
+      payment_date: new Date(p.captured_at * 1000).toISOString(),
+      amount_cents: atAmount,
+      currency: "INR",
+      start_timestamp: sub.current_start ? new Date(sub.current_start * 1000).toISOString() : "",
+      end_timestamp: sub.current_end ? new Date(sub.current_end * 1000).toISOString() : "",
+      source_subscription: "details_api",
+    });
+  });
+  // 5 AT-only records
+  for (let j = 0; j < 5; j++) {
+    const sub = SUBSCRIPTIONS[(j + 3) % SUBSCRIPTIONS.length];
+    rows.push({
+      key: "at_only_" + j,
+      pay_id: "pay_AT_ONLY_" + String(j + 1).padStart(3, "0"),
+      sub_id: sub.id,
+      subscription_id: "at_sub_only_" + j,
+      email: sub.customer_email,
+      mobile: "",
+      plan_name: sub.plan_name,
+      payment_kind: j % 2 === 0 ? "new" : "renewal",
+      renewal_number: j % 2 === 0 ? 0 : j,
+      payment_date: new Date(dAgo(j + 5) * 1000).toISOString(),
+      amount_cents: sub.plan_amount,
+      currency: "INR",
+      start_timestamp: sub.current_start ? new Date(sub.current_start * 1000).toISOString() : "",
+      end_timestamp: sub.current_end ? new Date(sub.current_end * 1000).toISOString() : "",
+      source_subscription: "details_api",
+    });
+  }
+  return rows;
+}
+
+function buildReconcileResults(rpPayments, rpSubs, atPayments) {
+  const rpByPay = {};
+  rpPayments.forEach(p => { rpByPay[p.pay_id] = p; });
+
+  const rpSubById = {};
+  rpSubs.forEach(s => { rpSubById[s.id] = s; });
+
+  const atByPay = {};
+  atPayments.forEach(r => {
+    if (!atByPay[r.pay_id]) atByPay[r.pay_id] = [];
+    atByPay[r.pay_id].push(r);
+  });
+
+  const allPayIds = new Set([...Object.keys(rpByPay), ...atPayments.map(r => r.pay_id)]);
+  const nowIso = new Date().toISOString();
+  const rows = [];
+
+  allPayIds.forEach(payId => {
+    const rp = rpByPay[payId] || null;
+    const atList = atByPay[payId] || [];
+    const at = atList.length ? atList[0] : null;
+    const rpSub = rp && rpSubById[rp.sub_id] ? rpSubById[rp.sub_id] : null;
+
+    const rpPresent = !!rp;
+    const atPresent = !!at;
+    const rpSubId = asText(rp && rp.sub_id) || asText(rpSub && rpSub.id);
+    const atSubId = asText(at && at.sub_id);
+    const rpEmail = normalizeEmail((rp && rp.email) || (rpSub && rpSub.customer_email));
+    const atEmail = normalizeEmail(at && at.email);
+    const rpPlan = asText((rp && rp.plan_name) || (rpSub && rpSub.plan_name));
+    const atPlan = asText(at && at.plan_name);
+    const rpAmt = toNum(rp && rp.amount_minor);
+    const atAmt = toNum(at && at.amount_cents);
+
+    const subMatch = !!(rpSubId && atSubId && rpSubId === atSubId);
+    const emailMatch = !!(rpEmail && atEmail && rpEmail === atEmail);
+    const planMatch = !!(rpPlan && atPlan && rpPlan === atPlan);
+    const amtMatch = rpAmt !== null && atAmt !== null && rpAmt === atAmt;
+
+    let status, reason;
+    if (rpPresent && atPresent) {
+      if (subMatch || emailMatch || amtMatch) {
+        status = "matched";
+        reason = [subMatch ? "sub_id" : "", emailMatch ? "email" : "", amtMatch ? "amount" : ""].filter(Boolean).join("+");
+      } else {
+        status = "mismatch";
+        reason = "core_fields_differ";
+      }
+    } else if (rpPresent) {
+      status = "rp_only"; reason = "missing_in_at";
+    } else {
+      status = "at_only"; reason = "missing_in_rp";
+    }
+
+    rows.push({
+      pay_id: payId, status, match_reason: reason,
+      rp_present: rpPresent, at_present: atPresent,
+      rp_sub_id: rpSubId, at_sub_id: atSubId, sub_id_match: subMatch,
+      rp_email: rpEmail, at_email: atEmail, email_match: emailMatch,
+      rp_plan: rpPlan, at_plan: atPlan, plan_match: planMatch,
+      rp_amount_minor: rpAmt !== null ? rpAmt : "",
+      at_amount_minor: atAmt !== null ? atAmt : "",
+      amount_match: amtMatch,
+      rp_currency: upper(rp && rp.currency), at_currency: upper(at && at.currency),
+      rp_payment_date: asText(rp && rp.payment_date),
+      at_payment_date: asText(at && at.payment_date),
+      at_payment_kind: asText(at && at.payment_kind),
+      at_renewal_number: at && at.renewal_number !== "" ? at.renewal_number : "",
+      rp_status: asText(rp && rp.status),
+      rp_captured: rp ? rp.captured : false,
+      rp_sub_status: asText(rpSub && rpSub.status),
+      rp_sub_plan_name: asText(rpSub && rpSub.plan_name),
+      updated_at: nowIso,
+    });
+  });
+
+  rows.sort((a, b) => {
+    const da = Date.parse(a.at_payment_date || a.rp_payment_date) || 0;
+    const db = Date.parse(b.at_payment_date || b.rp_payment_date) || 0;
+    return db - da;
+  });
+
+  return rows;
+}
+
+// Build and store reconcile data
+let RECONCILE_RESULTS = [];
+
+function initReconcile() {
+  const rpPayments = buildRpPayments();
+  const atPayments = buildAtPayments();
+  RECONCILE_RESULTS = buildReconcileResults(rpPayments, SUBSCRIPTIONS, atPayments);
+  renderRecKpis(RECONCILE_RESULTS);
+  renderRecTable(RECONCILE_RESULTS);
+  renderRecGroup();
+}
+
+function renderRecKpis(data) {
+  const counts = { matched: 0, mismatch: 0, rp_only: 0, at_only: 0 };
+  data.forEach(r => { if (counts[r.status] !== undefined) counts[r.status]++; });
+  document.getElementById("rec-kpi-total").textContent = data.length;
+  document.getElementById("rec-kpi-matched").textContent = counts.matched;
+  document.getElementById("rec-kpi-mismatch").textContent = counts.mismatch;
+  document.getElementById("rec-kpi-rp-only").textContent = counts.rp_only;
+  document.getElementById("rec-kpi-at-only").textContent = counts.at_only;
+}
+
+function boolCell(v) {
+  if (v === true || v === "true") return '<span class="bool-yes">✓</span>';
+  if (v === false || v === "false") return '<span class="bool-no">✗</span>';
+  return '<span style="color:#999">—</span>';
+}
+
+function renderRecTable(data) {
+  const tbody = document.getElementById("rec-tbody");
+  document.getElementById("rec-search-status").textContent = `${data.length} row(s) returned`;
+  if (!data.length) {
+    tbody.innerHTML = '<tr><td colspan="21" class="empty">No results</td></tr>';
+    return;
+  }
+  tbody.innerHTML = data.slice(0, 200).map(r => `
+    <tr>
+      <td><code style="font-size:0.78rem">${r.pay_id}</code></td>
+      <td><span class="rbadge ${r.status}">${r.status}</span></td>
+      <td style="color:#6b7280;font-size:0.78rem">${r.match_reason}</td>
+      <td>${r.rp_plan || "—"}</td>
+      <td>${r.at_plan || "—"}</td>
+      <td>${boolCell(r.plan_match)}</td>
+      <td>${r.rp_amount_minor !== "" ? fmtInr(r.rp_amount_minor) : "—"}</td>
+      <td>${r.at_amount_minor !== "" ? fmtInr(r.at_amount_minor) : "—"}</td>
+      <td>${boolCell(r.amount_match)}</td>
+      <td style="font-size:0.78rem">${r.rp_email || "—"}</td>
+      <td style="font-size:0.78rem">${r.at_email || "—"}</td>
+      <td>${boolCell(r.email_match)}</td>
+      <td style="font-size:0.78rem"><code>${r.rp_sub_id || "—"}</code></td>
+      <td style="font-size:0.78rem"><code>${r.at_sub_id || "—"}</code></td>
+      <td>${boolCell(r.sub_id_match)}</td>
+      <td style="font-size:0.78rem">${r.rp_payment_date ? fmtIso(r.rp_payment_date) : "—"}</td>
+      <td style="font-size:0.78rem">${r.at_payment_date ? fmtIso(r.at_payment_date) : "—"}</td>
+      <td>${r.at_payment_kind || "—"}</td>
+      <td>${r.at_renewal_number !== "" ? r.at_renewal_number : "—"}</td>
+      <td>${r.rp_status || "—"}</td>
+      <td>${r.rp_sub_status || "—"}</td>
+    </tr>`).join("");
+}
+
+function runRecSearch() {
+  const field = document.getElementById("rec-field").value;
+  const query = document.getElementById("rec-query").value.trim().toLowerCase();
+  const status = document.getElementById("rec-status").value;
+  const kind = document.getElementById("rec-kind").value;
+
+  let filtered = RECONCILE_RESULTS.filter(r => {
+    if (status && r.status !== status) return false;
+    if (kind && r.at_payment_kind !== kind) return false;
+    if (!query) return true;
+    const hay = field === "sub_id"
+      ? (r.rp_sub_id + " " + r.at_sub_id).toLowerCase()
+      : field === "email"
+        ? (r.rp_email + " " + r.at_email).toLowerCase()
+        : r.pay_id.toLowerCase();
+    return hay.includes(query);
+  });
+
+  renderRecTable(filtered);
+}
+
+function clearRecSearch() {
+  document.getElementById("rec-field").value = "pay_id";
+  document.getElementById("rec-query").value = "";
+  document.getElementById("rec-status").value = "";
+  document.getElementById("rec-kind").value = "";
+  renderRecTable(RECONCILE_RESULTS);
+}
+
+function runRecGroup() {
+  const by = document.getElementById("rec-group-by").value;
+  const statusFilter = document.getElementById("rec-group-status").value;
+  const map = {};
+
+  RECONCILE_RESULTS.forEach(r => {
+    if (statusFilter && r.status !== statusFilter) return;
+    const key = by === "price"
+      ? ((r.at_currency || r.rp_currency || "INR") + " " + (r.at_amount_minor || r.rp_amount_minor || "(blank)"))
+      : (r.at_plan || r.rp_plan || "(blank)");
+    if (!map[key]) map[key] = { group_key: key, total: 0, matched: 0, mismatch: 0, rp_only: 0, at_only: 0 };
+    map[key].total++;
+    map[key][r.status] = (map[key][r.status] || 0) + 1;
+  });
+
+  const rows = Object.values(map).sort((a, b) => b.total - a.total);
+  const tbody = document.getElementById("rec-group-tbody");
+  if (!rows.length) { tbody.innerHTML = '<tr><td colspan="6" class="empty">No data</td></tr>'; return; }
+  tbody.innerHTML = rows.map(r => `
+    <tr>
+      <td>${r.group_key}</td>
+      <td><strong>${r.total}</strong></td>
+      <td style="color:#166534">${r.matched || 0}</td>
+      <td style="color:#854d0e">${r.mismatch || 0}</td>
+      <td style="color:#1d4ed8">${r.rp_only || 0}</td>
+      <td style="color:#991b1b">${r.at_only || 0}</td>
+    </tr>`).join("");
+}
+
+// ─── Tab switching (updated to include reconcile) ─────────────────────────────
+// ─── Init ─────────────────────────────────────────────────────────────────────
+document.addEventListener("DOMContentLoaded", () => {
+  renderPlanOptions();
+  applyFilters();
+  initReconcile();
+
+  document.addEventListener("click", e => {
+    const menu = document.getElementById("plan-menu");
+    const trigger = document.querySelector(".plan-trigger");
+    if (!menu.contains(e.target) && !trigger.contains(e.target)) {
+      menu.classList.remove("open");
+    }
+  });
+});
+</script>
+
+</body>
+</html>
