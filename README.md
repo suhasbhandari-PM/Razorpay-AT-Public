@@ -41,6 +41,18 @@ This public repo contains a static demo with dummy data. All reconciliation logi
 
 ---
 
+## Roadmap
+
+**Acquisition-to-payment funnel** is the next planned capability. No single system currently has the full picture:
+
+- GA4 knows acquisition source (Google Ads, Meta Ads, organic) and on-site behaviour up to checkout
+- AccessType knows when a subscription was created and the subscriber's identity
+- Razorpay knows when the first payment was captured and every renewal thereafter
+
+The gap is that UTM parameters from ad clicks are not yet being captured at checkout and passed into Razorpay `notes` or AccessType subscriber metadata. Once that instrumentation is in place, this dashboard can close the loop: acquisition source → subscription created → first payment → renewal vs churn, with cost-per-acquisition and LTV-by-channel breakdowns that none of the three platforms can show independently.
+
+---
+
 ## Stack
 
 - Google Apps Script (backend, live version)
